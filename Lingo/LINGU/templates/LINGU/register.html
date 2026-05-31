@@ -1,0 +1,18 @@
+{% extends 'LINGU/base.html' %}
+
+{% block content %}
+
+<h1>Rejestracja</h1>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <input type="text" name="username" placeholder="Login">
+    <input type="email" name="email" placeholder="Email">
+    <input type="password" name="password1" placeholder="Hasło">
+    <input type="password" name="password2" placeholder="Powtórz hasło">
+
+    <button type="submit">Stwórz konto</button>
+</form>
+
+{% endblock %}

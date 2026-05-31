@@ -1,0 +1,30 @@
+{% extends 'LINGU/base.html' %}
+
+{% block content %}
+
+<h1>Tryb nauki</h1>
+
+<div class="card">
+
+    <h2>What is Python?</h2>
+
+    <button onclick="showAnswer()">
+        Pokaż odpowiedź
+    </button>
+
+    <div id="answer" style="display:none; margin-top:20px;">
+        <p>Python is a programming language.</p>
+
+        <button>Znałem</button>
+        <button>Nie znałem</button>
+    </div>
+
+</div>
+
+<script>
+function showAnswer() {
+    document.getElementById('answer').style.display = 'block';
+}
+</script>
+
+{% endblock %}

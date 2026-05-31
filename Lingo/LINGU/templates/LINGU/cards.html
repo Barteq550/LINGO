@@ -1,0 +1,20 @@
+{% extends 'LINGU/base.html' %}
+
+{% block content %}
+
+<h1>Moje fiszki</h1>
+
+{% for card in cards %}
+
+<div class="card">
+    <h2>{{ card.question }}</h2>
+    <p>{{ card.answer }}</p>
+</div>
+
+{% empty %}
+
+<p>Brak fiszek.</p>
+
+{% endfor %}
+
+{% endblock %}

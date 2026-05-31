@@ -1,0 +1,17 @@
+{% extends 'LINGU/base.html' %}
+
+{% block content %}
+
+<h1>Dodaj fiszkę</h1>
+
+<form method="POST">
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <button type="submit">
+        Dodaj
+    </button>
+</form>
+
+{% endblock %}

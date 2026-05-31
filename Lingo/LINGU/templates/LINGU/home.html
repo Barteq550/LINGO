@@ -1,0 +1,39 @@
+{% extends 'LINGU/base.html' %}
+
+{% block content %}
+
+<h1>Witaj w Lingo</h1>
+
+<div class="card">
+    <h2>Dashboard</h2>
+
+    <a href="/cards/">
+        <button>📚 Moje fiszki</button>
+    </a>
+
+    <br><br>
+
+    <a href="/create-card/">
+        <button>➕ Dodaj fiszkę</button>
+    </a>
+
+    <br><br>
+
+    <a href="/study/">
+        <button>🧠 Tryb nauki</button>
+    </a>
+
+    <br><br>
+
+    <a href="/stats/">
+        <button>📊 Statystyki</button>
+    </a>
+
+    <br><br>
+
+    <a href="/decks/">
+        <button>🗂 Decki</button>
+    </a>
+</div>
+
+{% endblock %}
