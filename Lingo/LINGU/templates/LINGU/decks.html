@@ -2,22 +2,24 @@
 
 {% block content %}
 
-<h1>Moje decki</h1>
+<h1>Moje zestawy</h1>
+
+{% for deck in decks %}
 
 <div class="card">
-    <h2>Angielski B2</h2>
-    <p>120 fiszek</p>
-    <a href="/deck/1/">
-        <button>Otwórz</button>
+
+    <h2>{{ deck.name }}</h2>
+
+    <a href="/deck/{{ deck.id }}/">
+        <button>Otwórz zestaw</button>
     </a>
+
 </div>
 
-<div class="card">
-    <h2>Python</h2>
-    <p>60 fiszek</p>
-    <a href="/deck/2/">
-        <button>Otwórz</button>
-    </a>
-</div>
+{% empty %}
+
+<p>Brak zestawów.</p>
+
+{% endfor %}
 
 {% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'LINGU/base.html' %}
+
+{% block content %}
+
+<h1>Słownik</h1>
+
+<form method="GET">
+
+    <input type="text" name="word" placeholder="Wpisz słowo">
+
+    <button type="submit">
+        Szukaj
+    </button>
+
+</form>
+
+{% if meaning %}
+
+<div class="card">
+    <h2>{{ word }}</h2>
+
+    <pre>{{ meaning }}</pre>
+</div>
+
+{% endif %}
+
+{% endblock %}

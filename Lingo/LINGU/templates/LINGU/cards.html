@@ -5,16 +5,12 @@
 <h1>Moje fiszki</h1>
 
 {% for card in cards %}
-
 <div class="card">
-    <h2>{{ card.question }}</h2>
-    <p>{{ card.answer }}</p>
+    <h3>{{ card.word }}</h3>
+    <p>{{ card.meaning }}</p>
 </div>
-
 {% empty %}
-
-<p>Brak fiszek.</p>
-
+<p>Nie masz jeszcze fiszek.</p>
 {% endfor %}
 
 {% endblock %}

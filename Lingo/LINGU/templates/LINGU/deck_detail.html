@@ -2,20 +2,31 @@
 
 {% block content %}
 
-<h1>Angielski B2</h1>
+<h1>{{ deck.name }}</h1>
 
 <a href="/create-card/">
-    <button>Dodaj fiszkę</button>
+    <button>➕ Dodaj fiszkę</button>
 </a>
 
-<div class="card">
-    <h3>Hello</h3>
-    <p>Cześć</p>
-</div>
+<br><br>
+
+{% for card in cards %}
 
 <div class="card">
-    <h3>World</h3>
-    <p>Świat</p>
+    <h3>{{ card.word }}</h3>
+    <p>{{ card.meaning }}</p>
 </div>
+
+{% empty %}
+
+<div class="card">
+    <p>Brak fiszek w tym zestawie.</p>
+</div>
+
+{% endfor %}
+
+<a href="/study/">
+    <button>🧠 Rozpocznij naukę</button>
+</a>
 
 {% endblock %}
