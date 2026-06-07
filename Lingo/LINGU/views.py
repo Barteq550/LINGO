@@ -1,7 +1,10 @@
+import random
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
+from django.utils import timezone
 from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import login_required
 from deep_translator import GoogleTranslator
 from nltk.corpus import wordnet
 from django.db.models import Q
@@ -11,8 +14,6 @@ from .models import Flashcard, Deck
 
 def home(request):
     return render(request, 'LINGU/home.html')
-
-
 def signup(request):
 
     if request.method == 'POST':
@@ -32,8 +33,6 @@ def signup(request):
     return render(request, 'registration/register.html', {
         'form': form
     })
-
-
 def decks(request):
 
     order = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
@@ -46,8 +45,6 @@ def decks(request):
     return render(request, 'LINGU/decks.html', {
         'decks': decks
     })
-
-
 def deck_detail(request, deck_id):
 
     deck = get_object_or_404(Deck, id=deck_id)
@@ -58,49 +55,265 @@ def deck_detail(request, deck_id):
         'deck': deck,
         'cards': cards
     })
-
-@staff_member_required
+@login_required
 def create_card(request):
 
     if request.method == 'POST':
 
         form = FlashcardForm(request.POST)
 
+        # zwykły user nie widzi deck/is_public
+        if not request.user.is_superuser:
+
+            form.fields.pop('deck', None)
+            form.fields.pop('is_public', None)
+
         if form.is_valid():
 
             card = form.save(commit=False)
+
             card.user = request.user
+
+            # =========================
+            # ZWYKŁY USER
+            # =========================
+            if not request.user.is_superuser:
+
+                # prywatna fiszka
+                card.deck = None
+                card.is_public = False
+
+            # =========================
+            # ADMIN
+            # =========================
+            else:
+
+                # jeśli admin nie wybierze decka
+                # -> fiszka prywatna
+                if not card.deck:
+
+                    card.is_public = False
+
             card.save()
 
             return redirect('cards')
 
     else:
+
         form = FlashcardForm()
 
-    return render(request, 'LINGU/create_card.html', {
-        'form': form
-    })
+        # ukrywanie pól dla zwykłego usera
+        if not request.user.is_superuser:
 
+            form.fields.pop('deck', None)
+            form.fields.pop('is_public', None)
 
+    return render(
+        request,
+        'LINGU/create_card.html',
+        {
+            'form': form
+        }
+    )
+@login_required
+def delete_card(request, card_id):
+
+    card = get_object_or_404(
+        Flashcard,
+        id=card_id
+    )
+
+    # admin może usuwać wszystko
+    if request.user.is_superuser:
+
+        card.delete()
+
+        return redirect('cards')
+
+    # zwykły user tylko swoje prywatne
+    if (
+        card.user == request.user and
+        card.is_public == False
+    ):
+
+        card.delete()
+
+    return redirect('cards')
 def cards(request):
 
     cards = Flashcard.objects.filter(
-        Q(is_public=True) |
-        Q(user=request.user)
+        user=request.user,
+        is_public=False
     )
 
     return render(request, 'LINGU/cards.html', {
         'cards': cards
     })
-
-
 def study(request):
-    return render(request, 'LINGU/study.html')
 
+    level = request.GET.get('level')
+    own = request.GET.get('own')
 
+    cards = Flashcard.objects.none()
+
+    # MOJE FISZKI
+    if own == '1':
+
+        cards = Flashcard.objects.filter(
+            user=request.user,
+            is_public=False
+        )
+
+    # PUBLICZNE DECKI
+    elif level:
+
+        deck = get_object_or_404(
+            Deck,
+            name=f'Angielski {level}'
+        )
+
+        cards = Flashcard.objects.filter(
+            deck=deck,
+            is_public=True
+        )
+
+    # EKRAN WYBORU
+    else:
+
+        return render(
+            request,
+            'LINGU/study_select.html'
+        )
+
+    # TYLKO FISZKI GOTOWE DO POWTÓRKI
+    available_cards = cards.filter(
+        next_review__lte=timezone.now()
+    )
+
+    # BRAK FISZEK
+    if not available_cards.exists():
+
+        return render(request, 'LINGU/study.html', {
+            'card': None,
+            'message': 'Brak fiszek do powtórki.'
+        })
+
+    result = None
+    correct = None
+
+    # =========================
+    # SPRAWDZANIE ODPOWIEDZI
+    # =========================
+    if request.method == 'POST':
+
+        card_id = request.POST.get('card_id')
+
+        if not card_id:
+
+            return redirect(
+                request.get_full_path()
+            )
+
+        card = get_object_or_404(
+            Flashcard,
+            id=card_id
+        )
+
+        answer = request.POST.get(
+            'answer',
+            ''
+        ).strip().lower()
+
+        correct_answer = (
+            card.meaning.strip().lower()
+        )
+
+        translations = [
+            t.strip()
+            for t in correct_answer.split(',')
+        ]
+
+        # =========================
+        # DOBRA ODPOWIEDŹ
+        # =========================
+        if answer in translations:
+
+            result = 'correct'
+
+            card.repetitions += 1
+
+            # zwiększanie odstępu
+            if card.interval == 1:
+
+                card.interval = 2
+
+            else:
+
+                card.interval *= 2
+
+            card.next_review = (
+                timezone.now() +
+                timezone.timedelta(
+                    seconds=10 * card.interval
+                )
+            )
+
+            card.save()
+
+            # LOSUJ NOWĄ FISZKĘ
+            refreshed_cards = cards.filter(
+                next_review__lte=timezone.now()
+            ).exclude(id=card.id)
+
+            if refreshed_cards.exists():
+
+                card = random.choice(
+                    list(refreshed_cards)
+                )
+
+            else:
+
+                card = None
+
+        # =========================
+        # ZŁA ODPOWIEDŹ
+        # =========================
+        else:
+
+            result = 'wrong'
+
+            # reset nauki
+            card.interval = 1
+            card.repetitions = 0
+
+            card.next_review = (
+                timezone.now() +
+                timezone.timedelta(seconds=5)
+            )
+
+            card.save()
+
+            correct = card.meaning
+
+            # ZOSTAW TĘ SAMĄ FISZKĘ
+            # żeby pokazać poprawną odpowiedź
+
+    # =========================
+    # NOWA SESJA
+    # =========================
+    else:
+
+        card = random.choice(
+            list(available_cards)
+        )
+
+    return render(request, 'LINGU/study.html', {
+        'card': card,
+        'result': result,
+        'correct': correct
+    })
 def stats(request):
     return render(request, 'LINGU/stats.html')
-
 def get_antonyms(word):
 
     antonyms = set()
@@ -128,7 +341,6 @@ def get_antonyms(word):
                 antonyms.add(ant)
 
     return list(antonyms)
-
 def get_synonyms(word):
 
     synonyms = set()
@@ -181,20 +393,3 @@ def dictionary(request):
     return render(request, 'LINGU/dictionary.html', {
         'result': result
     })
-
-def generate_card(request):
-
-    if request.method == 'POST':
-
-        word = request.POST.get('word')
-
-        Flashcard.objects.create(
-            user=request.user,
-            deck=Deck.objects.first(),
-            word=word,
-            meaning="Automatyczne tłumaczenie"
-        )
-
-        return redirect('cards')
-
-    return render(request, 'LINGU/generate_card.html')

@@ -13,8 +13,25 @@
 {% for card in cards %}
 
 <div class="card">
+
     <h3>{{ card.word }}</h3>
     <p>{{ card.meaning }}</p>
+
+    {% if user.is_superuser %}
+
+    <form method="POST"
+          action="/delete-card/{{ card.id }}/">
+
+        {% csrf_token %}
+
+        <button type="submit">
+            Usuń
+        </button>
+
+    </form>
+
+    {% endif %}
+
 </div>
 
 {% empty %}

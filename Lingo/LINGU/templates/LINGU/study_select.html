@@ -1,0 +1,49 @@
+{% extends 'LINGU/base.html' %}
+
+{% block content %}
+
+<h1>Wybierz tryb nauki</h1>
+
+<div class="card">
+
+    <h2>Publiczne zestawy</h2>
+
+    <a href="/study/?level=A1">
+        <button>A1</button>
+    </a>
+
+    <a href="/study/?level=A2">
+        <button>A2</button>
+    </a>
+
+    <a href="/study/?level=B1">
+        <button>B1</button>
+    </a>
+
+    <a href="/study/?level=B2">
+        <button>B2</button>
+    </a>
+
+    <a href="/study/?level=C1">
+        <button>C1</button>
+    </a>
+
+    <a href="/study/?level=C2">
+        <button>C2</button>
+    </a>
+
+</div>
+
+<br>
+
+<div class="card">
+
+    <h2>Moje fiszki</h2>
+
+    <a href="/study/?own=1">
+        <button>📚 Ucz się własnych fiszek</button>
+    </a>
+
+</div>
+
+{% endblock %}

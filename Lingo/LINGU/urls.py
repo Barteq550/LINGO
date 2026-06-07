@@ -11,7 +11,7 @@ urlpatterns = [
     path('stats/', views.stats, name='stats'),
     path('logout/',LogoutView.as_view(next_page='/'),name='logout'),
     path('create-card/', views.create_card, name='create_card'),
-    path('generate-card/', views.generate_card, name='generate_card'),
+    path('delete-card/<int:card_id>/', views.delete_card, name='delete_card'),
     path('accounts/signup/', views.signup, name='signup'),
     path('dictionary/', views.dictionary, name='dictionary'),
 ]

@@ -5,12 +5,29 @@
 <h1>Moje fiszki</h1>
 
 {% for card in cards %}
+
 <div class="card">
+
     <h3>{{ card.word }}</h3>
     <p>{{ card.meaning }}</p>
+
+    <form method="POST"
+          action="/delete-card/{{ card.id }}/">
+
+        {% csrf_token %}
+
+        <button type="submit">
+            Usuń
+        </button>
+
+    </form>
+
 </div>
+
 {% empty %}
+
 <p>Nie masz jeszcze fiszek.</p>
+
 {% endfor %}
 
 {% endblock %}
