@@ -2,24 +2,76 @@
 
 {% block content %}
 
-<h1>Słownik</h1>
+<div class="card">
 
-<form method="GET">
+    <h1>📖 Słownik</h1>
 
-    <input type="text" name="word" placeholder="Wpisz słowo">
+    <form method="POST">
 
-    <button type="submit">
-        Szukaj
-    </button>
+        {% csrf_token %}
 
-</form>
+        <input
+            type="text"
+            name="word"
+            placeholder="Wpisz angielskie słowo..."
+            required
+        >
 
-{% if meaning %}
+        <button type="submit">
+            Szukaj
+        </button>
+
+    </form>
+
+</div>
+
+{% if result %}
 
 <div class="card">
-    <h2>{{ word }}</h2>
 
-    <pre>{{ meaning }}</pre>
+    <h2>{{ result.word }}</h2>
+
+    <p>
+        <strong>Tłumaczenie:</strong>
+        {{ result.translation }}
+    </p>
+
+    <p>
+        <strong>Synonimy:</strong>
+    </p>
+
+    {% if result.synonyms %}
+
+        <ul>
+            {% for synonym in result.synonyms %}
+                <li>{{ synonym }}</li>
+            {% endfor %}
+        </ul>
+
+    {% else %}
+
+        <p>Brak synonimów.</p>
+
+    {% endif %}
+
+    <p>
+        <strong>Antonimy:</strong>
+    </p>
+
+    {% if result.antonyms %}
+
+        <ul>
+            {% for antonym in result.antonyms %}
+                <li>{{ antonym }}</li>
+            {% endfor %}
+        </ul>
+
+    {% else %}
+
+        <p>Brak antonimów.</p>
+
+    {% endif %}
+
 </div>
 
 {% endif %}
