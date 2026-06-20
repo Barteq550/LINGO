@@ -107,7 +107,7 @@ Lingo/
 ## Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/Lingo.git
+git clone https://github.com/Barteq550/Lingo.git
 cd Lingo
 ```
 
