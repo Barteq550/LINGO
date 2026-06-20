@@ -2,13 +2,14 @@ import random
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
+from django.contrib.auth.models import User
 from django.utils import timezone
 from django.contrib.auth.decorators import login_required
 from deep_translator import GoogleTranslator
 from nltk.corpus import wordnet
 from django.db.models import Q
 from .forms import FlashcardForm
-from .models import Flashcard, Deck
+from .models import Flashcard, Deck, Review
 
 
 def home(request):
@@ -184,12 +185,10 @@ def study(request):
             'LINGU/study_select.html'
         )
 
-    # TYLKO FISZKI GOTOWE DO POWTÓRKI
     available_cards = cards.filter(
         next_review__lte=timezone.now()
     )
 
-    # BRAK FISZEK
     if not available_cards.exists():
 
         return render(request, 'LINGU/study.html', {
@@ -201,17 +200,11 @@ def study(request):
     correct = None
 
     # =========================
-    # SPRAWDZANIE ODPOWIEDZI
+    # SPRAWDZENIE ODPOWIEDZI
     # =========================
     if request.method == 'POST':
 
         card_id = request.POST.get('card_id')
-
-        if not card_id:
-
-            return redirect(
-                request.get_full_path()
-            )
 
         card = get_object_or_404(
             Flashcard,
@@ -223,25 +216,18 @@ def study(request):
             ''
         ).strip().lower()
 
-        correct_answer = (
-            card.meaning.strip().lower()
-        )
-
         translations = [
-            t.strip()
-            for t in correct_answer.split(',')
+            t.strip().lower()
+            for t in card.meaning.split(',')
         ]
 
-        # =========================
-        # DOBRA ODPOWIEDŹ
-        # =========================
+        # POPRAWNA
         if answer in translations:
 
             result = 'correct'
 
             card.repetitions += 1
 
-            # zwiększanie odstępu
             if card.interval == 1:
 
                 card.interval = 2
@@ -259,29 +245,11 @@ def study(request):
 
             card.save()
 
-            # LOSUJ NOWĄ FISZKĘ
-            refreshed_cards = cards.filter(
-                next_review__lte=timezone.now()
-            ).exclude(id=card.id)
-
-            if refreshed_cards.exists():
-
-                card = random.choice(
-                    list(refreshed_cards)
-                )
-
-            else:
-
-                card = None
-
-        # =========================
-        # ZŁA ODPOWIEDŹ
-        # =========================
+        # BŁĘDNA
         else:
 
             result = 'wrong'
 
-            # reset nauki
             card.interval = 1
             card.repetitions = 0
 
@@ -292,13 +260,10 @@ def study(request):
 
             card.save()
 
-            correct = card.meaning
-
-            # ZOSTAW TĘ SAMĄ FISZKĘ
-            # żeby pokazać poprawną odpowiedź
+        correct = card.meaning
 
     # =========================
-    # NOWA SESJA
+    # NOWA FISZKA
     # =========================
     else:
 
@@ -312,7 +277,96 @@ def study(request):
         'correct': correct
     })
 def stats(request):
-    return render(request, 'LINGU/stats.html')
+
+    # =========================
+    # STATYSTYKI USERA
+    # =========================
+
+    total_cards = Flashcard.objects.filter(
+        user=request.user
+    ).count()
+
+    total_reviews = Review.objects.filter(
+        user=request.user
+    ).count()
+
+    correct_reviews = Review.objects.filter(
+        user=request.user,
+        is_correct=True
+    ).count()
+
+    wrong_reviews = Review.objects.filter(
+        user=request.user,
+        is_correct=False
+    ).count()
+
+    accuracy = 0
+
+    if total_reviews > 0:
+
+        accuracy = round(
+            correct_reviews / total_reviews * 100,
+            1
+        )
+
+    # =========================
+    # PANEL ADMINA
+    # =========================
+
+    users_stats = []
+
+    if request.user.is_superuser:
+
+        users = User.objects.all()
+
+        for user in users:
+
+            reviews = Review.objects.filter(
+                user=user
+            )
+
+            total = reviews.count()
+
+            correct = reviews.filter(
+                is_correct=True
+            ).count()
+
+            acc = 0
+
+            if total > 0:
+
+                acc = round(
+                    correct / total * 100,
+                    1
+                )
+
+            users_stats.append({
+
+                'username': user.username,
+
+                'cards': Flashcard.objects.filter(
+                    user=user
+                ).count(),
+
+                'reviews': total,
+
+                'accuracy': acc
+
+            })
+
+    return render(
+        request,
+        'LINGU/stats.html',
+        {
+            'total_cards': total_cards,
+            'total_reviews': total_reviews,
+            'correct_reviews': correct_reviews,
+            'wrong_reviews': wrong_reviews,
+            'accuracy': accuracy,
+            'users_stats': users_stats
+        }
+    )
+
 def get_antonyms(word):
 
     antonyms = set()

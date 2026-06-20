@@ -16,6 +16,7 @@ class Deck(models.Model):
 
 class Flashcard(models.Model):
 
+
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE
@@ -99,3 +100,21 @@ class Flashcard(models.Model):
     def __str__(self):
 
         return self.word
+    
+class Review(models.Model):
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE
+    )
+
+    flashcard = models.ForeignKey(
+        Flashcard,
+        on_delete=models.CASCADE
+    )
+
+    is_correct = models.BooleanField()
+
+    created_at = models.DateTimeField(
+        default=timezone.now
+    )

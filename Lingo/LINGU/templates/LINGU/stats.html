@@ -2,15 +2,84 @@
 
 {% block content %}
 
-<h1>Statystyki</h1>
+<h1>📊 Statystyki</h1>
 
 <div class="card">
-    <h2>Postęp</h2>
 
-    <p>🔥 Streak: 12 dni</p>
-    <p>📚 Nauczonych kart: 1230</p>
-    <p>🎯 Accuracy: 84%</p>
-    <p>⏰ Czas nauki: 42h</p>
+    <h2>Twoje statystyki</h2>
+
+    <p>
+        Fiszki:
+        <strong>{{ total_cards }}</strong>
+    </p>
+
+    <p>
+        Wszystkie odpowiedzi:
+        <strong>{{ total_reviews }}</strong>
+    </p>
+
+    <p>
+        Poprawne:
+        <strong>{{ correct_reviews }}</strong>
+    </p>
+
+    <p>
+        Błędne:
+        <strong>{{ wrong_reviews }}</strong>
+    </p>
+
+    <p>
+        Skuteczność:
+        <strong>{{ accuracy }}%</strong>
+    </p>
+
 </div>
+
+{% if request.user.is_superuser %}
+
+<br>
+
+<div class="card">
+
+    <h2>👑 Statystyki wszystkich użytkowników</h2>
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+            <th>Użytkownik</th>
+            <th>Fiszki</th>
+            <th>Odpowiedzi</th>
+            <th>Skuteczność</th>
+        </tr>
+
+        {% for user in users_stats %}
+
+        <tr>
+
+            <td>
+                {{ user.username }}
+            </td>
+
+            <td>
+                {{ user.cards }}
+            </td>
+
+            <td>
+                {{ user.reviews }}
+            </td>
+
+            <td>
+                {{ user.accuracy }}%
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+</div>
+
+{% endif %}
 
 {% endblock %}

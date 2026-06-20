@@ -2,133 +2,105 @@
 
 {% block content %}
 
-<h1>Tryb nauki</h1>
-
-{% if message %}
-
-<p>
-    {{ message }}
-</p>
-
-{% endif %}
-
-
-{% if card %}
-
 <div class="card">
 
-    <h2>{{ card.word }}</h2>
+    {% if message %}
 
-    {% if request.user.is_superuser %}
+        <h2>{{ message }}</h2>
 
-    <hr>
-
-    <p>
-        <strong>DEBUG</strong>
-    </p>
-
-    <p>
-        Interval:
-        {{ card.interval }}
-    </p>
-
-    <p>
-        Repetitions:
-        {{ card.repetitions }}
-    </p>
-
-    <p>
-        Next review:
-        {{ card.next_review }}
-    </p>
-
-    <hr>
-
-    {% endif %}
-
-
-    {% if not result %}
-
-    <form method="POST">
-
-        {% csrf_token %}
-
-        <input type="hidden"
-               name="card_id"
-               value="{{ card.id }}">
-
-        <input type="text"
-               name="answer"
-               placeholder="Wpisz tłumaczenie"
-               required>
-
-        <br><br>
-
-        <button type="submit">
-            Sprawdź
-        </button>
-
-    </form>
-
-    {% endif %}
-
-
-    {% if result == 'correct' %}
-
-        <p style="color:green;">
-            ✅ Poprawna odpowiedź!
-        </p>
-
-        <p>
-            Tłumaczenie:
-            <strong>{{ correct }}</strong>
-        </p>
-
-        <br>
-
-        <a href="{{ request.get_full_path }}">
-
-            <button>
-                Następna fiszka
-            </button>
-
+        <a href="/study/">
+            <button>Powrót</button>
         </a>
 
-    {% endif %}
+    {% elif card %}
 
+        <h1>{{ card.word }}</h1>
 
-    {% if result == 'wrong' %}
+        {% if result == None %}
 
-        <p style="color:red;">
-            ❌ Niepoprawna odpowiedź
-        </p>
+            <form method="POST">
 
-        <p>
-            Poprawne tłumaczenie:
-            <strong>{{ correct }}</strong>
-        </p>
+                {% csrf_token %}
 
-        <br>
+                <input
+                    type="hidden"
+                    name="card_id"
+                    value="{{ card.id }}"
+                >
 
-        <a href="{{ request.get_full_path }}">
+                <input
+                    type="text"
+                    name="answer"
+                    placeholder="Wpisz tłumaczenie..."
+                    required
+                >
 
-            <button>
-                Następna fiszka
-            </button>
+                <button type="submit">
+                    Sprawdź
+                </button>
 
-        </a>
+            </form>
+
+        {% endif %}
+
+        {% if request.user.is_superuser %}
+
+            <hr>
+
+            <h3>DEBUG</h3>
+
+            <p>Interval: {{ card.interval }}</p>
+
+            <p>Repetitions: {{ card.repetitions }}</p>
+
+            <p>Next review: {{ card.next_review }}</p>
+
+        {% endif %}
+
+        {% if result == 'correct' %}
+
+            <hr>
+
+            <p style="color:green;">
+                ✅ Poprawna odpowiedź!
+            </p>
+
+            <p>
+                Tłumaczenie:
+                <strong>{{ correct }}</strong>
+            </p>
+
+            <a href="{{ request.get_full_path }}">
+                <button>
+                    Następna fiszka
+                </button>
+            </a>
+
+        {% endif %}
+
+        {% if result == 'wrong' %}
+
+            <hr>
+
+            <p style="color:red;">
+                ❌ Niepoprawna odpowiedź!
+            </p>
+
+            <p>
+                Poprawne tłumaczenie:
+                <strong>{{ correct }}</strong>
+            </p>
+
+            <a href="{{ request.get_full_path }}">
+                <button>
+                    Następna fiszka
+                </button>
+            </a>
+
+        {% endif %}
 
     {% endif %}
 
 </div>
 
-{% else %}
-
-<p>
-    Brak fiszek do nauki.
-</p>
-
-{% endif %}
-
 {% endblock %}
-```
