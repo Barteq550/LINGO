@@ -2,23 +2,49 @@
 
 {% block content %}
 
-<div class="card">
+<h1>Nauka fiszek</h1>
 
-    {% if message %}
+{% if message %}
 
-        <h2>{{ message }}</h2>
+    <p>{{ message }}</p>
 
-        <a href="/study/">
-            <button>Powrót</button>
-        </a>
+{% elif card %}
 
-    {% elif card %}
+    <div class="card">
 
-        <h1>{{ card.word }}</h1>
+        <h2>{{ card.word }}</h2>
 
-        {% if result == None %}
+        {% if result %}
 
-            <form method="POST">
+            {% if result == 'correct' %}
+
+                <p style="color:green;">
+                    ✓ Poprawna odpowiedź
+                </p>
+
+            {% else %}
+
+                <p style="color:red;">
+                    ✗ Błędna odpowiedź
+                </p>
+
+                <p>
+                    Poprawna odpowiedź:
+                    <strong>{{ correct }}</strong>
+                </p>
+
+            {% endif %}
+
+            <a
+                href="?{% if request.GET.level %}level={{ request.GET.level }}{% endif %}{% if request.GET.own %}own={{ request.GET.own }}{% endif %}"
+                class="btn"
+            >
+                Następna fiszka
+            </a>
+
+        {% else %}
+
+            <form method="post">
 
                 {% csrf_token %}
 
@@ -31,7 +57,7 @@
                 <input
                     type="text"
                     name="answer"
-                    placeholder="Wpisz tłumaczenie..."
+                    placeholder="Twoja odpowiedź"
                     required
                 >
 
@@ -43,64 +69,33 @@
 
         {% endif %}
 
-        {% if request.user.is_superuser %}
+    </div>
 
-            <hr>
+{% endif %}
 
-            <h3>DEBUG</h3>
+{% if user.is_superuser and card %}
+<pre style="
+background:#fff;
+color:#000;
+border:1px solid #000;
+padding:20px;
+margin-top:20px;
+">
+ID: {{ card.id }}
 
-            <p>Interval: {{ card.interval }}</p>
+Word: {{ card.word }}
+Meaning: {{ card.meaning }}
 
-            <p>Repetitions: {{ card.repetitions }}</p>
+Repetitions: {{ card.repetitions }}
+Interval: {{ card.interval }}
 
-            <p>Next review: {{ card.next_review }}</p>
+Status: {{ card.status }}
+Wrong streak: {{ card.wrong_streak }}
+Ease factor: {{ card.ease_factor }}
 
-        {% endif %}
-
-        {% if result == 'correct' %}
-
-            <hr>
-
-            <p style="color:green;">
-                ✅ Poprawna odpowiedź!
-            </p>
-
-            <p>
-                Tłumaczenie:
-                <strong>{{ correct }}</strong>
-            </p>
-
-            <a href="{{ request.get_full_path }}">
-                <button>
-                    Następna fiszka
-                </button>
-            </a>
-
-        {% endif %}
-
-        {% if result == 'wrong' %}
-
-            <hr>
-
-            <p style="color:red;">
-                ❌ Niepoprawna odpowiedź!
-            </p>
-
-            <p>
-                Poprawne tłumaczenie:
-                <strong>{{ correct }}</strong>
-            </p>
-
-            <a href="{{ request.get_full_path }}">
-                <button>
-                    Następna fiszka
-                </button>
-            </a>
-
-        {% endif %}
-
-    {% endif %}
-
-</div>
+Last review: {{ card.last_review }}
+Next review: {{ card.next_review }}
+</pre>
+{% endif %}
 
 {% endblock %}

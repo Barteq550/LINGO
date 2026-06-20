@@ -4,9 +4,11 @@
 
 <h1>{{ deck.name }}</h1>
 
-<a href="/create-card/">
+{% if user.is_staff %}
+<a href="/create-card/?deck={{ deck.id }}">
     <button>➕ Dodaj fiszkę</button>
 </a>
+{% endif %}
 
 <br><br>
 
@@ -15,20 +17,29 @@
 <div class="card">
 
     <h3>{{ card.word }}</h3>
+
     <p>{{ card.meaning }}</p>
 
-    {% if user.is_superuser %}
+    {% if user.is_staff %}
 
-    <form method="POST"
-          action="/delete-card/{{ card.id }}/">
+        <a href="{% url 'edit_card' card.id %}">
+            <button>
+                ✏️ Edytuj
+            </button>
+        </a>
 
-        {% csrf_token %}
+        <form
+            method="POST"
+            action="{% url 'delete_card' card.id %}"
+            style="display:inline;"
+        >
+            {% csrf_token %}
 
-        <button type="submit">
-            Usuń
-        </button>
+            <button type="submit">
+                🗑 Usuń
+            </button>
 
-    </form>
+        </form>
 
     {% endif %}
 
@@ -37,13 +48,21 @@
 {% empty %}
 
 <div class="card">
-    <p>Brak fiszek w tym zestawie.</p>
+
+    <p>
+        Brak fiszek w tym zestawie.
+    </p>
+
 </div>
 
 {% endfor %}
 
+<br>
+
 <a href="/study/">
-    <button>🧠 Rozpocznij naukę</button>
+    <button>
+        🧠 Rozpocznij naukę
+    </button>
 </a>
 
 {% endblock %}

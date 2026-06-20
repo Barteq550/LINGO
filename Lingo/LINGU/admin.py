@@ -1,9 +1,40 @@
 from django.contrib import admin
 from .models import Deck, Flashcard, Review
 
-admin.site.register(Flashcard)
-admin.site.register(Deck)
-admin.site.register(Review)
+
+@admin.register(Deck)
+class DeckAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'id',
+        'name'
+    )
+
+
+@admin.register(Flashcard)
+class FlashcardAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'id',
+        'word',
+        'meaning',
+        'deck',
+        'user',
+        'is_public'
+    )
+
+    search_fields = (
+        'word',
+        'meaning'
+    )
+
+    list_filter = (
+        'is_public',
+        'deck'
+    )
+
+
+@admin.register(Review)
 class ReviewAdmin(admin.ModelAdmin):
 
     list_display = (

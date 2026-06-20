@@ -139,6 +139,32 @@ def delete_card(request, card_id):
         card.delete()
 
     return redirect('cards')
+def edit_card(request, card_id):
+
+    card = get_object_or_404(
+        Flashcard,
+        id=card_id
+    )
+
+    if request.method == 'POST':
+
+        card.word = request.POST.get('word')
+        card.meaning = request.POST.get('meaning')
+
+        card.save()
+
+        return redirect(
+            'deck_detail',
+            card.deck.id
+        )
+
+    return render(
+        request,
+        'LINGU/edit_card.html',
+        {
+            'card': card
+        }
+    )
 def cards(request):
 
     cards = Flashcard.objects.filter(
@@ -149,6 +175,7 @@ def cards(request):
     return render(request, 'LINGU/cards.html', {
         'cards': cards
     })
+@login_required
 def study(request):
 
     level = request.GET.get('level')
@@ -191,20 +218,57 @@ def study(request):
 
     if not available_cards.exists():
 
-        return render(request, 'LINGU/study.html', {
-            'card': None,
-            'message': 'Brak fiszek do powtórki.'
-        })
+        return render(
+            request,
+            'LINGU/study.html',
+            {
+                'card': None,
+                'message': 'Brak fiszek do powtórki.'
+            }
+        )
 
     result = None
     correct = None
 
-    # =========================
-    # SPRAWDZENIE ODPOWIEDZI
-    # =========================
+    # ==================================
+    # POST
+    # ==================================
+
     if request.method == 'POST':
 
-        card_id = request.POST.get('card_id')
+        action = request.POST.get('action')
+
+        # NASTĘPNA FISZKA
+
+        if action == 'next':
+
+            available_cards = cards.filter(
+                next_review__lte=timezone.now()
+            )
+
+            if available_cards.exists():
+
+                card = random.choice(
+                    list(available_cards)
+                )
+
+            else:
+
+                card = None
+
+            return render(
+                request,
+                'LINGU/study.html',
+                {
+                    'card': card
+                }
+            )
+
+        # SPRAWDZANIE ODPOWIEDZI
+
+        card_id = request.POST.get(
+            'card_id'
+        )
 
         card = get_object_or_404(
             Flashcard,
@@ -217,11 +281,16 @@ def study(request):
         ).strip().lower()
 
         translations = [
+
             t.strip().lower()
+
             for t in card.meaning.split(',')
         ]
 
+        # =========================
         # POPRAWNA
+        # =========================
+
         if answer in translations:
 
             result = 'correct'
@@ -236,6 +305,24 @@ def study(request):
 
                 card.interval *= 2
 
+            # STATUS
+
+            if card.repetitions >= 7:
+
+                card.status = 'mastered'
+
+            elif card.repetitions >= 3:
+
+                card.status = 'review'
+
+            else:
+
+                card.status = 'learning'
+
+            card.wrong_streak = 0
+
+            card.last_review = timezone.now()
+
             card.next_review = (
                 timezone.now() +
                 timezone.timedelta(
@@ -245,13 +332,28 @@ def study(request):
 
             card.save()
 
+            Review.objects.create(
+                user=request.user,
+                flashcard=card,
+                is_correct=True
+            )
+
+        # =========================
         # BŁĘDNA
+        # =========================
+
         else:
 
             result = 'wrong'
 
-            card.interval = 1
             card.repetitions = 0
+            card.interval = 1
+
+            card.status = 'learning'
+
+            card.wrong_streak += 1
+
+            card.last_review = timezone.now()
 
             card.next_review = (
                 timezone.now() +
@@ -260,22 +362,39 @@ def study(request):
 
             card.save()
 
-        correct = card.meaning
+            Review.objects.create(
+                user=request.user,
+                flashcard=card,
+                is_correct=False
+            )
 
-    # =========================
-    # NOWA FISZKA
-    # =========================
-    else:
+            correct = card.meaning
 
-        card = random.choice(
-            list(available_cards)
+        return render(
+            request,
+            'LINGU/study.html',
+            {
+                'card': card,
+                'result': result,
+                'correct': correct
+            }
         )
 
-    return render(request, 'LINGU/study.html', {
-        'card': card,
-        'result': result,
-        'correct': correct
-    })
+    # ==================================
+    # GET
+    # ==================================
+
+    card = random.choice(
+        list(available_cards)
+    )
+
+    return render(
+        request,
+        'LINGU/study.html',
+        {
+            'card': card
+        }
+    )
 def stats(request):
 
     # =========================
@@ -366,7 +485,6 @@ def stats(request):
             'users_stats': users_stats
         }
     )
-
 def get_antonyms(word):
 
     antonyms = set()

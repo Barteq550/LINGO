@@ -1,0 +1,36 @@
+{% extends 'LINGU/base.html' %}
+
+{% block content %}
+
+<h2>Edytuj fiszkę</h2>
+
+<form method="post">
+    {% csrf_token %}
+
+    <label>Słówko:</label>
+    <input
+        type="text"
+        name="word"
+        value="{{ card.word }}"
+        required
+    >
+
+    <br><br>
+
+    <label>Tłumaczenie:</label>
+    <input
+        type="text"
+        name="meaning"
+        value="{{ card.meaning }}"
+        required
+    >
+
+    <br><br>
+
+    <button type="submit">
+        Zapisz
+    </button>
+
+</form>
+
+{% endblock %}
