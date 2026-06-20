@@ -82,22 +82,6 @@ git clone https://github.com/Barteq550/Lingo.git
 cd Lingo
 ```
 
-## Create a virtual environment
-
-### Windows
-
-```bash
-python -m venv venv
-venv\Scripts\activate
-```
-
-### Linux / macOS
-
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
 ## Install dependencies
 
 ```bash
@@ -109,23 +93,6 @@ pip install -r requirements.txt
 ```python
 import nltk
 nltk.download('wordnet')
-```
-
----
-
-# Database Setup
-
-Apply migrations:
-
-```bash
-python manage.py makemigrations
-python manage.py migrate
-```
-
-Create an administrator account:
-
-```bash
-python manage.py createsuperuser
 ```
 
 ---
