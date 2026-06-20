@@ -73,35 +73,6 @@ Administrators can:
 * deep-translator
 * nltk
 
-# Project Structure
-
-```text
-Lingo/
-│
-├── manage.py
-├── requirements.txt
-├── db.sqlite3
-│
-├── Lingo/
-│   ├── settings.py
-│   ├── urls.py
-│   ├── wsgi.py
-│   └── asgi.py
-│
-├── LINGU/
-│   ├── models.py
-│   ├── views.py
-│   ├── forms.py
-│   ├── urls.py
-│   ├── tests.py
-│   ├── admin.py
-│   └── templates/
-│
-└── static/
-```
-
----
-
 # Installation
 
 ## Clone the repository
