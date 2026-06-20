@@ -24,5 +24,7 @@ urlpatterns = [
 
     # LOGIN / LOGOUT
     path('accounts/', include('django.contrib.auth.urls')),
+    
 ]
+
 
