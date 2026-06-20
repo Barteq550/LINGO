@@ -182,23 +182,23 @@ def study(request):
     # START SESJI
     # =========================
 
-    stats, created = UserStats.objects.get_or_create(
+    stats_obj, created = UserStats.objects.get_or_create(
         user=request.user
     )
 
-    if stats.session_start is None:
+    if stats_obj.session_start is None:
 
-        stats.session_start = timezone.now()
-        stats.save()
-
-    # =========================
-    # WYBÓR ZESTAWU
-    # =========================
+        stats_obj.session_start = timezone.now()
+        stats_obj.save()
 
     level = request.GET.get('level')
     own = request.GET.get('own')
 
     cards = Flashcard.objects.none()
+
+    # =========================
+    # MOJE FISZKI
+    # =========================
 
     if own == '1':
 
@@ -206,6 +206,10 @@ def study(request):
             user=request.user,
             is_public=False
         )
+
+    # =========================
+    # PUBLICZNY DECK
+    # =========================
 
     elif level:
 
@@ -218,6 +222,10 @@ def study(request):
             deck=deck,
             is_public=True
         )
+
+    # =========================
+    # EKRAN WYBORU
+    # =========================
 
     else:
 
@@ -363,6 +371,7 @@ def study(request):
             result = 'wrong'
 
             card.repetitions = 0
+
             card.interval = 1
 
             card.status = 'learning'
@@ -386,7 +395,26 @@ def study(request):
                 is_correct=False
             )
 
-        correct = card.meaning
+            correct = card.meaning
+
+        # =========================
+        # ZAPIS CZASU SESJI
+        # =========================
+
+        if stats_obj.session_start:
+
+            seconds = int(
+                (
+                    timezone.now() -
+                    stats_obj.session_start
+                ).total_seconds()
+            )
+
+            stats_obj.total_study_time += seconds
+
+            stats_obj.session_start = timezone.now()
+
+            stats_obj.save()
 
         return render(
             request,
@@ -413,11 +441,30 @@ def study(request):
             'card': card
         }
     )
-def stats(request):
+@login_required
+def end_study_session(request):
 
-    # =========================
-    # STATYSTYKI USERA
-    # =========================
+    stats_obj, created = UserStats.objects.get_or_create(
+        user=request.user
+    )
+
+    if stats_obj.session_start:
+
+        seconds = int(
+            (
+                timezone.now() -
+                stats_obj.session_start
+            ).total_seconds()
+        )
+
+        stats_obj.total_study_time += seconds
+
+        stats_obj.session_start = None
+
+        stats_obj.save()
+
+    return redirect('stats')
+def stats(request):
 
     total_cards = Flashcard.objects.filter(
         user=request.user
@@ -446,9 +493,50 @@ def stats(request):
             1
         )
 
-    # =========================
-    # PANEL ADMINA
-    # =========================
+    # =================================
+    # CZAS NAUKI
+    # =================================
+
+    stats_obj, created = UserStats.objects.get_or_create(
+        user=request.user
+    )
+
+    total_seconds = stats_obj.total_study_time
+
+    if stats_obj.session_start:
+
+        current_seconds = int(
+            (
+                timezone.now() -
+                stats_obj.session_start
+            ).total_seconds()
+        )
+
+    else:
+
+        current_seconds = 0
+
+    # formatowanie czasu
+
+    def format_time(seconds):
+
+        hours = seconds // 3600
+        minutes = (seconds % 3600) // 60
+        secs = seconds % 60
+
+        return f"{hours}h {minutes}m {secs}s"
+
+    total_study_time = format_time(
+        total_seconds
+    )
+
+    current_session_time = format_time(
+        current_seconds
+    )
+
+    # =================================
+    # ADMIN PANEL
+    # =================================
 
     users_stats = []
 
@@ -477,6 +565,10 @@ def stats(request):
                     1
                 )
 
+            user_stats, created = UserStats.objects.get_or_create(
+                user=user
+            )
+
             users_stats.append({
 
                 'username': user.username,
@@ -487,7 +579,11 @@ def stats(request):
 
                 'reviews': total,
 
-                'accuracy': acc
+                'accuracy': acc,
+
+                'study_time': format_time(
+                    user_stats.total_study_time
+                )
 
             })
 
@@ -500,6 +596,10 @@ def stats(request):
             'correct_reviews': correct_reviews,
             'wrong_reviews': wrong_reviews,
             'accuracy': accuracy,
+
+            'total_study_time': total_study_time,
+            'current_session_time': current_session_time,
+
             'users_stats': users_stats
         }
     )

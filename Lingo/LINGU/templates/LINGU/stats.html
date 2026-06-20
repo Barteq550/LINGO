@@ -2,84 +2,204 @@
 
 {% block content %}
 
-<h1>📊 Statystyki</h1>
+<style>
 
-<div class="card">
+.stats-container{
 
-    <h2>Twoje statystyki</h2>
+    max-width:1000px;
+    margin:auto;
 
-    <p>
-        Fiszki:
-        <strong>{{ total_cards }}</strong>
-    </p>
+}
 
-    <p>
-        Wszystkie odpowiedzi:
-        <strong>{{ total_reviews }}</strong>
-    </p>
+.card{
 
-    <p>
-        Poprawne:
-        <strong>{{ correct_reviews }}</strong>
-    </p>
+    background:white;
+    color:black;
 
-    <p>
-        Błędne:
-        <strong>{{ wrong_reviews }}</strong>
-    </p>
+    border:2px solid black;
+    border-radius:12px;
 
-    <p>
-        Skuteczność:
-        <strong>{{ accuracy }}%</strong>
-    </p>
+    padding:20px;
+    margin-bottom:25px;
+
+}
+
+.card h2{
+
+    margin-top:0;
+
+}
+
+table{
+
+    width:100%;
+    border-collapse:collapse;
+
+}
+
+th,
+td{
+
+    border:1px solid black;
+    padding:10px;
+    text-align:center;
+
+}
+
+th{
+
+    background:black;
+    color:white;
+
+}
+
+.btn{
+
+    display:inline-block;
+
+    background:black;
+    color:white;
+
+    text-decoration:none;
+
+    padding:10px 20px;
+    border-radius:8px;
+
+    border:none;
+    cursor:pointer;
+
+}
+
+.btn:hover{
+
+    opacity:0.8;
+
+}
+
+</style>
+
+<div class="stats-container">
+
+    <div class="card">
+
+        <h2>📊 Twoje statystyki</h2>
+
+        <p>
+            <strong>Liczba fiszek:</strong>
+            {{ total_cards }}
+        </p>
+
+        <p>
+            <strong>Liczba powtórek:</strong>
+            {{ total_reviews }}
+        </p>
+
+        <p>
+            <strong>Poprawne odpowiedzi:</strong>
+            {{ correct_reviews }}
+        </p>
+
+        <p>
+            <strong>Błędne odpowiedzi:</strong>
+            {{ wrong_reviews }}
+        </p>
+
+        <p>
+            <strong>Skuteczność:</strong>
+            {{ accuracy }}%
+        </p>
+
+        <hr>
+
+        <p>
+            <strong>Łączny czas nauki:</strong>
+            {{ total_study_time }}
+        </p>
+
+        <p>
+            <strong>Bieżąca sesja:</strong>
+            {{ current_session_time }}
+        </p>
+
+        {% if current_session_time != "0h 0m 0s" %}
+
+            <p>
+                <strong>Status:</strong>
+                🟢 Trwa nauka
+            </p>
+
+            <form method="post"
+                  action="{% url 'end_study_session' %}">
+
+                {% csrf_token %}
+
+                <button type="submit" class="btn">
+                    Zakończ naukę
+                </button>
+
+            </form>
+
+        {% else %}
+
+            <p>
+                <strong>Status:</strong>
+                ⚫ Brak aktywnej sesji
+            </p>
+
+        {% endif %}
+
+    </div>
+
+    {% if request.user.is_superuser %}
+
+    <div class="card">
+
+        <h2>👑 Panel administratora</h2>
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Użytkownik</th>
+                    <th>Fiszki</th>
+                    <th>Powtórki</th>
+                    <th>Skuteczność</th>
+                    <th>Czas nauki</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for user in users_stats %}
+
+                <tr>
+
+                    <td>{{ user.username }}</td>
+
+                    <td>{{ user.cards }}</td>
+
+                    <td>{{ user.reviews }}</td>
+
+                    <td>{{ user.accuracy }}%</td>
+
+                    <td>{{ user.study_time }}</td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% endif %}
 
 </div>
-
-{% if request.user.is_superuser %}
-
-<br>
-
-<div class="card">
-
-    <h2>👑 Statystyki wszystkich użytkowników</h2>
-
-    <table border="1" cellpadding="10">
-
-        <tr>
-            <th>Użytkownik</th>
-            <th>Fiszki</th>
-            <th>Odpowiedzi</th>
-            <th>Skuteczność</th>
-        </tr>
-
-        {% for user in users_stats %}
-
-        <tr>
-
-            <td>
-                {{ user.username }}
-            </td>
-
-            <td>
-                {{ user.cards }}
-            </td>
-
-            <td>
-                {{ user.reviews }}
-            </td>
-
-            <td>
-                {{ user.accuracy }}%
-            </td>
-
-        </tr>
-
-        {% endfor %}
-
-    </table>
-
-</div>
-
-{% endif %}
 
 {% endblock %}
