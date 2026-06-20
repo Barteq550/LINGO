@@ -9,7 +9,7 @@ from deep_translator import GoogleTranslator
 from nltk.corpus import wordnet
 from django.db.models import Q
 from .forms import FlashcardForm
-from .models import Flashcard, Deck, Review
+from .models import Flashcard, Deck, Review, UserStats
 
 
 def home(request):
@@ -178,12 +178,28 @@ def cards(request):
 @login_required
 def study(request):
 
+    # =========================
+    # START SESJI
+    # =========================
+
+    stats, created = UserStats.objects.get_or_create(
+        user=request.user
+    )
+
+    if stats.session_start is None:
+
+        stats.session_start = timezone.now()
+        stats.save()
+
+    # =========================
+    # WYBÓR ZESTAWU
+    # =========================
+
     level = request.GET.get('level')
     own = request.GET.get('own')
 
     cards = Flashcard.objects.none()
 
-    # MOJE FISZKI
     if own == '1':
 
         cards = Flashcard.objects.filter(
@@ -191,7 +207,6 @@ def study(request):
             is_public=False
         )
 
-    # PUBLICZNE DECKI
     elif level:
 
         deck = get_object_or_404(
@@ -204,7 +219,6 @@ def study(request):
             is_public=True
         )
 
-    # EKRAN WYBORU
     else:
 
         return render(
@@ -230,15 +244,17 @@ def study(request):
     result = None
     correct = None
 
-    # ==================================
+    # =========================
     # POST
-    # ==================================
+    # =========================
 
     if request.method == 'POST':
 
         action = request.POST.get('action')
 
+        # =========================
         # NASTĘPNA FISZKA
+        # =========================
 
         if action == 'next':
 
@@ -264,7 +280,9 @@ def study(request):
                 }
             )
 
-        # SPRAWDZANIE ODPOWIEDZI
+        # =========================
+        # SPRAWDZENIE ODPOWIEDZI
+        # =========================
 
         card_id = request.POST.get(
             'card_id'
@@ -304,8 +322,6 @@ def study(request):
             else:
 
                 card.interval *= 2
-
-            # STATUS
 
             if card.repetitions >= 7:
 
@@ -357,7 +373,9 @@ def study(request):
 
             card.next_review = (
                 timezone.now() +
-                timezone.timedelta(seconds=5)
+                timezone.timedelta(
+                    seconds=5
+                )
             )
 
             card.save()
@@ -368,7 +386,7 @@ def study(request):
                 is_correct=False
             )
 
-            correct = card.meaning
+        correct = card.meaning
 
         return render(
             request,
@@ -380,9 +398,9 @@ def study(request):
             }
         )
 
-    # ==================================
+    # =========================
     # GET
-    # ==================================
+    # =========================
 
     card = random.choice(
         list(available_cards)

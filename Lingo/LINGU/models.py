@@ -103,6 +103,7 @@ class Flashcard(models.Model):
     
 class Review(models.Model):
 
+
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE
@@ -118,3 +119,24 @@ class Review(models.Model):
     created_at = models.DateTimeField(
         default=timezone.now
     )
+class UserStats(models.Model):
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE
+    )
+
+    # całkowity czas nauki w sekundach
+    total_study_time = models.IntegerField(
+        default=0
+    )
+
+    # aktualna sesja
+    session_start = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    def __str__(self):
+
+        return self.user.username
